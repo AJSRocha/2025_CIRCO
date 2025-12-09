@@ -1,0 +1,145 @@
+---
+title: "analise_prelim"
+format: pdf
+editor: visual
+---
+
+## Quarto
+
+
+```{r}
+library(readxl)
+library(tidyverse)
+df = readxl::read_xlsx('data/Resp_Inq_Fase1e2_integradas-DATA.xlsx')
+
+```
+
+
+O projeto CIRCO Hub Portugal foi um projeto de capacitação de empresas em design circular de produtos e modelos de negócio. No total foram capacitadas 95 empresas, que receberam o mesmo questionário em 2 etapas: as primeiras 55 empresas na primeira etapa e as restantes 40 na segunda etapa. Obtivemos 71 respostas válidas. Isto passou-se assim porque na conferência final quisemos apresentar resultados preliminares e as últimas 40 empresas não teriam tido tempo de implementar quase nada após a formação.
+
+# DIAS ENTRE FORMAÇÃO E RESPOSTA AO QUESTIONÁRIO
+
+A – nº de dias decorridos entre a formação e a resposta ao inquérito (calculados por nós, claro, que temos registos)
+
+B – estabelecemos um limite aos 6 meses entre a formação e o inquérito. 1>= 180 dias, 2<180 dias
+
+C e D – passar dias para semanas, acho que não serve para nada
+
+E – igual a B, mas passou a binária
+
+**Posto isto, inclino-me para usar directamente o numero de dias**
+
+```{r}
+hist(df$DiasRI)
+
+df %>% 
+  ggplot() + 
+  geom_histogram(aes(x = DiasRI, fill = factor(`180dias`))) +
+  facet_wrap(`180dias` ~., ncol =1) + theme_bw() + 
+  theme(legend.position = 'none')
+
+df_out = df %>% select(DiasRI)
+```
+
+# CLASSIFICAÇÃO DA ATIVIDADE ECONÓMICA
+
+F – é a classificação que eu prefiro, mas será demasiado pulverizada?
+
+G – distingue só têxteis e vestuário, será que serve para alguma coisa?
+
+H – idem, produtos alimentares
+
+I – idem, produtos de construção e mobiliário
+
+J – idem, embalagens
+
+K – idem, outros
+
+**Em termos de computação, a variavel F parece a mais adequada, mesmo que depois se isolem níveis**
+
+```{r}
+df_out = df %>% select(Empresa,
+                       DiasRI,
+                       CAEn)
+```
+
+# DIMENSÃO 
+
+N – demasiado desagregada
+
+O – 1 start up ou micro, 2, peq ou média, 3 grande (não me agrada muito, porque uma start-up e uma micro empresa podem ter – e muitas vezes têm – estratégias completamente diferentes)
+
+P – distingue só micro e start-ups
+
+Q – idem, só grandes
+
+R – 1 start ups, 2 micro, 3 PME, 4 grandes (é a desagregação que eu prefiro)
+
+S – distingue só start ups
+
+T – idem, micro
+
+U – repete Q???
+
+**Preferivel usar a N nem que depois se combinem nivels**
+
+```{r}
+df_out = df %>% select(Empresa,
+                       DiasRI,
+                       CAEn,
+                       Dimensao)
+```
+
+# CERTIFICAÇÕES
+
+V – certificação sim=1, não=2
+
+W – certificação sim=1, não=0 (binária)
+
+X – 1=ambiente/sustentabilidade; 2=outra certificação; 3=sem certificações
+
+(aqui é-me um bocado indiferente, mas se der para tirar conclusões com os dados do coluna X, melhor)
+
+```{r}
+df_out = df %>% select(Empresa,
+                       DiasRI,
+                       CAEn,
+                       Dimensao,
+                       CertifAmbSst)
+```
+
+# MERCADO (Business-to-business, business-to-consumer, business-to government, assinalaram tudo o que se aplicava)
+
+AA – 1=B2B, 2=B2C, 3=combinações
+
+AB – 1=B2B, 2=B2C, 3=B2B/B2C, 4=combinações em que entra B2G
+
+AC – distingue as que incluem B2C das que não incluem
+
+AD – igual, mas o 2 passou a 0
+
+AE – distingue as que incluem B2G (que são poucas) das outras
+
+```{r}
+df_out = df %>% mutate(B2B = ifelse(
+  MERCADO %in% c('B2B', 'B2BB2C', 'B2BB2G'), 1,0),
+                       B2C = ifelse(
+  MERCADO %in% c('B2BB2C', 'B2BB2CB2G', 'B2C'), 1,0),
+                       B2G = ifelse(
+  MERCADO %in% c('B2BB2CB2G', 'B2BB2G'), 1,0)) %>% 
+  select(Empresa,,
+                       DiasRI,
+                       CAEn,
+                       Dimensao,
+                       CertifAmbSst,
+         B2B, 
+         B2C,
+         B2G)
+```
+
+
+
+
+
+
+
